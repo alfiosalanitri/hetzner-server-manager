@@ -2,6 +2,8 @@
 
 A simple, self-hosted web application to manage multiple Hetzner Cloud servers and projects from a single, clean interface. Built with Python, Flask, and Tailwind CSS, and fully containerized with Docker. 🐳🐍
 
+> 📖 Full write-up (how it works, design choices, limitations): [alfiosalanitri.it/projects/hetzner-server-manager](https://www.alfiosalanitri.it/projects/hetzner-server-manager)
+
 ## Screenshots 📷
 
 ![Dashboard](preview/dashboard.png)
