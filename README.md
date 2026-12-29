@@ -183,7 +183,7 @@ services:
   web:
     image: ghcr.io/alfiosalanitri/hetzner-server-manager:latest
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - ./data/instance:/app/instance
     env_file:
@@ -220,6 +220,8 @@ docker compose up --build -d
 
 The app will be available at [http://localhost:5000](http://localhost:5000) 🌐
 
+> 🔒 The port is published on `127.0.0.1` only, so the app is reachable just from the machine running Docker. To use it from another device, see [Remote access](#remote-access).
+
 ---
 
 ## ✅ Docker Image Compatibility
@@ -250,7 +252,7 @@ The following variable is required in your `.env` file:
 
 * `SESSION_COOKIE_SECURE`: Whether the session cookie requires HTTPS to be sent by the browser. Defaults to `true`.
 
-> ⚠️ If you access the app over **plain HTTP** (e.g. `http://server-ip:5000`, with no reverse proxy/TLS in front of it), keep this default `true` and you will get a **"Bad Request: The CSRF session token is missing"** error when submitting forms, because browsers refuse to send secure cookies over an unencrypted connection. Set `SESSION_COOKIE_SECURE=false` in your `.env` to fix it in that case. Only disable it if you understand the security trade-off (the session cookie will then be sent unencrypted) — prefer adding HTTPS via a reverse proxy instead when possible.
+> ⚠️ If you access the app over **plain HTTP** (e.g. `http://server-ip:5000`, after [changing the default port binding](#remote-access), with no reverse proxy/TLS in front of it), keep this default `true` and you will get a **"Bad Request: The CSRF session token is missing"** error when submitting forms, because browsers refuse to send secure cookies over an unencrypted connection. Set `SESSION_COOKIE_SECURE=false` in your `.env` to fix it in that case. Only disable it if you understand the security trade-off (the session cookie will then be sent unencrypted) — prefer adding HTTPS via a reverse proxy instead when possible.
 
 ---
 
@@ -264,6 +266,21 @@ For this reason, **it is strongly discouraged to expose the application directly
 It is highly recommended to use an access control layer such as **Cloudflare Zero Trust Access**, a reverse proxy with authentication, a VPN, or another secure network gateway.
 
 > 🔒 In production environments, securing access is essential to prevent unauthorized usage or potential harm to your infrastructure.
+
+### Remote access
+
+The compose example publishes the port as `127.0.0.1:5000:5000`. A plain `5000:5000` would listen on all network interfaces, letting anyone who can reach the host control your servers through the stored Hetzner API tokens.
+
+To reach the app from other devices, keep the loopback binding and put one of these in front of it:
+
+* **Reverse proxy with authentication** (Nginx, Caddy, Traefik...) running on the host and forwarding to `http://127.0.0.1:5000`.
+* **Cloudflare Tunnel protected by Zero Trust Access**, with `cloudflared` running on the host. The tunnel alone does not add a login: configure an Access policy too.
+* **VPN** such as Tailscale: for example, `tailscale serve 5000` on the host shares the app over HTTPS within your tailnet only.
+* **SSH tunnel**, for occasional access: `ssh -L 5000:127.0.0.1:5000 user@server-ip`, then open [http://localhost:5000](http://localhost:5000).
+
+If the proxy or `cloudflared` runs in a container, `127.0.0.1` there is the container itself: attach it to the same Docker network as the app and forward to `http://web:5000` instead.
+
+> ⬆️ **Upgrading?** If you used the old `5000:5000` mapping to open the app from another device, that stops working once you adopt the new one. Choose one of the options above.
 
 ---
 
